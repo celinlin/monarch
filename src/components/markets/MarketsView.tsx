@@ -86,7 +86,7 @@ export function MarketsView({ quotes, macro, initial }: { quotes: Quote[]; macro
         <div className="grid lg:grid-cols-[380px_1fr] gap-8">
           <div className="border border-line rounded-xl bg-surface divide-y divide-line">
             {macro.map((m) => {
-              const stale = m.date && (Date.now() - Date.parse(m.date)) / 86400e3 > (m.frequency.startsWith("Mensuelle") ? 75 : 10);
+              const stale = m.date && (Date.now() - Date.parse(m.date)) / 86400e3 > (m.frequency.startsWith("Mensuelle") ? 105 : 10);
               return (
                 <button key={m.id} onClick={() => setMacroSel(m.id)} className={`w-full flex items-center justify-between px-3 py-2 text-left ${macroSel === m.id ? "bg-surface-2" : "hover:bg-surface-2/50"}`}>
                   <div className="min-w-0"><div className="text-[13px] truncate">{m.title}</div><div className="text-[11px] text-ink-3">{m.provider === "fred" ? "FRED" : m.provider === "ecb" ? "BCE" : m.provider.split(" (")[0]} · {m.date ? dateFr(m.date) : "—"}{stale ? <span className="text-warn"> · non actualisée par la source</span> : ""}</div></div>

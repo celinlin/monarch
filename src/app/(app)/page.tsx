@@ -137,7 +137,7 @@ export default async function Home() {
           <Section title="Taux & inflation" aside={<Link href="/markets" className="hover:text-ink">Tout voir</Link>}>
             <div>
               {macro.filter((m) => ["US10Y", "US2Y", "EA10Y", "ECBDFR", "EFFR", "USCPI", "EAHICP"].includes(m.id)).map((m) => {
-                const stale = m.date && (Date.now() - Date.parse(m.date)) / 86400e3 > (m.frequency.startsWith("Mensuelle") ? 75 : 10);
+                const stale = m.date && (Date.now() - Date.parse(m.date)) / 86400e3 > (m.frequency.startsWith("Mensuelle") ? 105 : 10);
                 return (
                   <a key={m.id} href={m.sourceUrl} target="_blank" rel="noreferrer" className="flex items-center justify-between py-2 border-b border-line last:border-0 hover:text-accent">
                     <div className="min-w-0">

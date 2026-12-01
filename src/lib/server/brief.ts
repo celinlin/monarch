@@ -117,7 +117,7 @@ export function buildBrief(userId: number): Brief {
     .filter((m) => m.value != null)
     .map((m) => {
       const ageDays = m.date ? (Date.now() - Date.parse(m.date)) / 86400e3 : 999;
-      const stale = m.frequency.startsWith("Mensuelle") ? ageDays > 75 : ageDays > 10;
+      const stale = m.frequency.startsWith("Mensuelle") ? ageDays > 105 : ageDays > 10;
       return {
         text: `${m.title} : ${num(m.value!)} ${m.units === "%" ? "%" : m.units}`,
         detail: `Dernière observation : ${m.date}${m.prev != null ? ` (précédente ${num(m.prev)})` : ""}.${stale ? " ⚠ Série non mise à jour récemment par la source." : ""}`,

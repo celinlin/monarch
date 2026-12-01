@@ -227,7 +227,7 @@ async function fetchYahooYield(symbol: string): Promise<[string, number][]> {
 }
 
 async function fetchFred(id: string, from: string): Promise<[string, number][]> {
-  const res = await httpGet("fred", `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}&cosd=${from}`, { headers: { "User-Agent": "Mozilla/5.0 (MONARCH personal research)" } });
+  const res = await httpGet("fred", `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}&cosd=${from}`, { headers: { "User-Agent": "Mozilla/5.0 (MONARCH personal research)" }, timeoutMs: 8000, retries: 0 });
   const text = await res.text();
   return text
     .split("\n")
