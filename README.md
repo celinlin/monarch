@@ -1,36 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MONARCH — Financial Intelligence Platform
 
-## Getting Started
+Plateforme personnelle d'intelligence financière. Elle couvre le suivi des marchés, l'analyse approfondie des sociétés cotées (données SEC XBRL normalisées, provenance de chaque chiffre), l'analyse documentaire (rapports annuels, 10-K/20-F, présentations, Excel), et un assistant de recherche qui cite ses sources et vérifie ses chiffres.
 
-First, run the development server:
+> Outil d'aide à l'analyse. Ne constitue pas un conseil en investissement personnalisé.
+
+## Démarrage
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # renseigner SEC_USER_AGENT avec votre contact
+npm run dev                  # http://localhost:3000 → création du compte au premier accès
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Production :
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run build && npm start
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Le planificateur intégré lance les synchronisations (cours, taux et devises, publications de la watchlist, briefing à 07:00 Europe/Paris) tant que le serveur tourne. L'état de chaque tâche, les erreurs et les limites des fournisseurs sont visibles dans **Réglages → Synchronisations**.
 
-## Learn More
+## Sources de données
 
-To learn more about Next.js, take a look at the following resources:
+| Source | Usage | Statut |
+|---|---|---|
+| SEC EDGAR (XBRL companyfacts, submissions) | États financiers, dépôts, import des rapports | Officielle, domaine public |
+| FRED | Taux US, CPI, chômage | Officielle |
+| BCE (ECB Data Portal) | Taux directeurs, courbe AAA, HICP, taux de change de référence | Officielle |
+| Yahoo Finance (endpoint chart) | Cours différés : indices, matières premières, crypto, actions | Non officielle, usage personnel, désactivable |
+| Claude (Anthropic) | Rédaction des synthèses | Optionnelle (`ANTHROPIC_API_KEY`) |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Ce qui n'est pas connecté est affiché comme tel, sans données de substitution : actualités, calendrier de résultats, estimations d'analystes, émetteurs européens hors SEC (ESEF).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Tests
 
-## Deploy on Vercel
+```bash
+npm test             # formules financières, normalisation XBRL, pipeline documentaire, vérification IA
+npm run test:live    # intégration réelle SEC EDGAR (MSFT, ASML, NVDA, JPM)
+npm run typecheck
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Documentation
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) : architecture, modèle de données, intégrité des données, écrans, parcours, sécurité, phases.
+
+## Raccourcis
+
+`⌘K` / `Ctrl+K` ou `/` : recherche globale et commandes. `⌘J` : assistant de recherche.

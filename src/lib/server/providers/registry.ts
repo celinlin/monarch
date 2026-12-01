@@ -1,0 +1,92 @@
+import "server-only";
+
+/**
+ * Provider registry: every data source is declared here with its licence,
+ * latency and coverage. Adding or replacing a provider = adding an adapter
+ * module + an entry here; the rest of the platform reads through it.
+ */
+export type ProviderInfo = {
+  id: string;
+  name: string;
+  kind: "fundamentals" | "filings" | "market" | "macro" | "fx" | "news" | "ai";
+  coverage: string;
+  latency: string;
+  licence: string;
+  url: string;
+  requiresKey?: string; // env var name
+  enabled: () => boolean;
+  official: boolean;
+};
+
+export const PROVIDERS: ProviderInfo[] = [
+  {
+    id: "sec",
+    name: "SEC EDGAR — XBRL companyfacts & submissions",
+    kind: "fundamentals",
+    coverage: "Émetteurs enregistrés auprès de la SEC (10-K, 10-Q, 20-F, 40-F, 8-K). US GAAP et IFRS (émetteurs étrangers, ex. ASML, SAP).",
+    latency: "Données publiées par l'émetteur ; disponibles quelques minutes après le dépôt.",
+    licence: "Domaine public (données gouvernementales US). Politique d'accès équitable : 10 requêtes/s, User-Agent identifié.",
+    url: "https://www.sec.gov/edgar/sec-api-documentation",
+    enabled: () => true,
+    official: true,
+  },
+  {
+    id: "fred",
+    name: "FRED — Federal Reserve Bank of St. Louis",
+    kind: "macro",
+    coverage: "Taux US (Treasuries, Fed Funds), inflation CPI, chômage.",
+    latency: "Selon la série : quotidien (J+1 ouvré) à mensuel.",
+    licence: "Usage libre avec citation ; certaines séries tierces ont des restrictions (voir fiche série).",
+    url: "https://fred.stlouisfed.org",
+    enabled: () => true,
+    official: true,
+  },
+  {
+    id: "ecb",
+    name: "BCE — ECB Data Portal",
+    kind: "macro",
+    coverage: "Taux directeurs BCE, taux de change de référence, courbe AAA zone euro, HICP.",
+    latency: "Taux de référence publiés vers 16h00 CET les jours ouvrés TARGET.",
+    licence: "Réutilisation autorisée avec mention de la source (ECB).",
+    url: "https://data.ecb.europa.eu",
+    enabled: () => true,
+    official: true,
+  },
+  {
+    id: "yahoo",
+    name: "Yahoo Finance — endpoint chart (non officiel)",
+    kind: "market",
+    coverage: "Indices mondiaux, matières premières (futures), cryptoactifs, cours des actions.",
+    latency: "Différé (généralement 15–20 min selon la place ; certaines données en fin de séance).",
+    licence: "API non documentée, usage personnel uniquement, sans redistribution. Désactivable (MONARCH_DISABLE_YAHOO=1). À remplacer par un fournisseur sous licence (FMP, etc.) pour tout autre usage.",
+    url: "https://finance.yahoo.com",
+    enabled: () => process.env.MONARCH_DISABLE_YAHOO !== "1",
+    official: false,
+  },
+  {
+    id: "fmp",
+    name: "Financial Modeling Prep",
+    kind: "market",
+    coverage: "Cours, calendrier de résultats, estimations, actualités (selon abonnement).",
+    latency: "Selon l'offre souscrite.",
+    licence: "Commerciale — conditions de l'abonnement.",
+    url: "https://site.financialmodelingprep.com",
+    requiresKey: "FMP_API_KEY",
+    enabled: () => !!process.env.FMP_API_KEY,
+    official: false,
+  },
+  {
+    id: "anthropic",
+    name: "Claude (Anthropic) — synthèse et raisonnement",
+    kind: "ai",
+    coverage: "Rédaction des réponses à partir des sources récupérées et des calculs du moteur déterministe.",
+    latency: "—",
+    licence: "Conditions commerciales Anthropic.",
+    url: "https://www.anthropic.com",
+    requiresKey: "ANTHROPIC_API_KEY",
+    enabled: () => !!process.env.ANTHROPIC_API_KEY,
+    official: false,
+  },
+];
+
+export const provider = (id: string) => PROVIDERS.find((p) => p.id === id)!;

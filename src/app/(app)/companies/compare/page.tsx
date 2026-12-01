@@ -1,0 +1,29 @@
+import { requireUser } from "@/lib/server/auth";
+import { loadCompany, sectorRelevance } from "@/lib/server/fundamentals/service";
+import { allGranularities, metricCatalog } from "@/lib/server/fundamentals/view";
+import { PageHeader } from "@/components/ui";
+import { CompareView, type CompareCompany } from "@/components/company/CompareView";
+
+export const metadata = { title: "Comparaison" };
+
+export default async function ComparePage({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
+  await requireUser();
+  const tickers = [...new Set((await searchParams).t?.split(",").map((s) => s.trim().toUpperCase()).filter(Boolean) ?? [])].slice(0, 15);
+  const companies: CompareCompany[] = [];
+  const errors: string[] = [];
+  for (const t of tickers) {
+    try {
+      const c = await loadCompany(t);
+      if (!c) { errors.push(`${t} : introuvable dans l'annuaire SEC`); continue; }
+      companies.push({ ticker: c.ticker, name: c.name, currency: c.reporting_currency, fye: c.fiscal_year_end, taxonomy: c.taxonomy, sic: c.sic_description, notRelevant: sectorRelevance(c.sic).notRelevant, profile: sectorRelevance(c.sic).profile, series: allGranularities(c).annual });
+    } catch (e) {
+      errors.push(`${t} : ${(e as Error).message}`);
+    }
+  }
+  return (
+    <div className="max-w-[1240px] mx-auto">
+      <PageHeader eyebrow="Analyse comparative" title="Comparer des entreprises" sub="Comparaison normalisée sur les exercices publiés. Les limites de comparabilité (devises, clôtures, référentiels, secteurs) sont signalées." />
+      <CompareView companies={companies} catalog={metricCatalog()} errors={errors} />
+    </div>
+  );
+}
