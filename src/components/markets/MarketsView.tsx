@@ -89,7 +89,7 @@ export function MarketsView({ quotes, macro, initial }: { quotes: Quote[]; macro
               const stale = m.date && (Date.now() - Date.parse(m.date)) / 86400e3 > (m.frequency.startsWith("Mensuelle") ? 75 : 10);
               return (
                 <button key={m.id} onClick={() => setMacroSel(m.id)} className={`w-full flex items-center justify-between px-3 py-2 text-left ${macroSel === m.id ? "bg-surface-2" : "hover:bg-surface-2/50"}`}>
-                  <div className="min-w-0"><div className="text-[13px] truncate">{m.title}</div><div className="text-[11px] text-ink-3">{m.provider.toUpperCase()} · {m.date ? dateFr(m.date) : "—"}{stale ? <span className="text-warn"> · non actualisée par la source</span> : ""}</div></div>
+                  <div className="min-w-0"><div className="text-[13px] truncate">{m.title}</div><div className="text-[11px] text-ink-3">{m.provider === "fred" ? "FRED" : m.provider === "ecb" ? "BCE" : m.provider.split(" (")[0]} · {m.date ? dateFr(m.date) : "—"}{stale ? <span className="text-warn"> · non actualisée par la source</span> : ""}</div></div>
                   <div className="num text-[13.5px]">{m.value != null ? `${price(m.value, m.category === "fx" ? 4 : 2)}${m.units === "%" ? " %" : ""}` : "—"}</div>
                 </button>
               );
@@ -100,7 +100,7 @@ export function MarketsView({ quotes, macro, initial }: { quotes: Quote[]; macro
               <div className="text-[14px] font-medium">{ms.title}</div>
               <div className="text-[12px] text-ink-3 mb-2">{ms.units} · {ms.frequency}{ms.transform === "yoy" ? " · glissement annuel calculé par MONARCH à partir de l’indice publié" : ""}</div>
               <SeriesChart labels={ms.history.map((h) => h[0])} kind="number" height={300} series={[{ key: "v", name: ms.title, type: "line", values: ms.history.map((h) => h[1]) }]} />
-              <SourceTag provider={ms.provider === "fred" ? "FRED, Federal Reserve Bank of St. Louis" : "Banque centrale européenne"} asOf={ms.date} retrievedAt={ms.retrievedAt} href={ms.sourceUrl} />
+              <SourceTag provider={ms.provider === "fred" ? "FRED, Federal Reserve Bank of St. Louis" : ms.provider === "ecb" ? "Banque centrale européenne" : ms.provider} asOf={ms.date} retrievedAt={ms.retrievedAt} href={ms.sourceUrl} />
             </div>
           )}
         </div>

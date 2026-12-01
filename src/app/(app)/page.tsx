@@ -142,7 +142,7 @@ export default async function Home() {
                   <a key={m.id} href={m.sourceUrl} target="_blank" rel="noreferrer" className="flex items-center justify-between py-2 border-b border-line last:border-0 hover:text-accent">
                     <div className="min-w-0">
                       <div className="text-[13.5px] truncate">{m.title}</div>
-                      <div className="text-[11px] text-ink-3">{m.provider.toUpperCase()} · {m.date ? dateFr(m.date) : "non synchronisé"}{stale && <span className="text-warn"> · ancienne</span>}</div>
+                      <div className="text-[11px] text-ink-3">{m.provider === "fred" ? "FRED" : m.provider === "ecb" ? "BCE" : m.provider.split(" (")[0]} · {m.date ? dateFr(m.date) : "non synchronisé"}{stale && <span className="text-warn"> · ancienne</span>}</div>
                     </div>
                     <div className="text-right num text-[14px]">{m.value != null ? `${price(m.value)} %` : "—"}</div>
                   </a>

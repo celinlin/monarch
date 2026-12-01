@@ -154,7 +154,7 @@ export async function syncMarketQuotes(): Promise<{ ok: number; errors: string[]
 
 export type MacroDef = {
   id: string;
-  provider: "fred" | "ecb";
+  provider: string; // "fred" | "ecb" | fallback label
   key: string; // FRED series id or ECB flow/key
   title: string;
   units: string;
@@ -187,6 +187,43 @@ function since(years: number) {
   const d = new Date();
   d.setUTCFullYear(d.getUTCFullYear() - years);
   return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Official fallbacks when FRED is unreachable (FRED refuses some cloud hosts):
+ * BLS for CPI / unemployment, New York Fed for EFFR. Treasury yields fall back to
+ * Yahoo's CBOE yield indices (non-official, flagged in the source label).
+ */
+const FALLBACK: Record<string, { label: string; url: string; fetch: (from: string) => Promise<[string, number][]> }> = {
+  CPIAUCSL: { label: "BLS (CPI-U, non CVS)", url: "https://www.bls.gov/cpi/", fetch: () => fetchBls("CUUR0000SA0") },
+  CPILFESL: { label: "BLS (CPI-U hors alimentation et énergie, non CVS)", url: "https://www.bls.gov/cpi/", fetch: () => fetchBls("CUUR0000SA0L1E") },
+  UNRATE: { label: "BLS (CPS)", url: "https://www.bls.gov/cps/", fetch: () => fetchBls("LNS14000000") },
+  DFF: { label: "Federal Reserve Bank of New York (EFFR)", url: "https://www.newyorkfed.org/markets/reference-rates/effr", fetch: () => fetchNyFed() },
+  DGS10: { label: "Yahoo Finance ^TNX (indice CBOE, non officiel)", url: "https://finance.yahoo.com/quote/%5ETNX", fetch: () => fetchYahooYield("^TNX") },
+  DGS3MO: { label: "Yahoo Finance ^IRX (indice CBOE, non officiel)", url: "https://finance.yahoo.com/quote/%5EIRX", fetch: () => fetchYahooYield("^IRX") },
+};
+
+async function fetchBls(series: string): Promise<[string, number][]> {
+  const res = await httpGet("bls", `https://api.bls.gov/publicAPI/v1/timeseries/data/${series}`, { headers: { "User-Agent": "MONARCH personal research" } });
+  const j = (await res.json()) as { status: string; Results?: { series: { data: { year: string; period: string; value: string }[] }[] } };
+  if (j.status !== "REQUEST_SUCCEEDED" || !j.Results) throw new Error("BLS indisponible (quota quotidien ?)");
+  return j.Results.series[0].data
+    .filter((d) => /^M(0[1-9]|1[0-2])$/.test(d.period))
+    .map((d) => [`${d.year}-${d.period.slice(1)}-01`, Number(d.value)] as [string, number])
+    .filter(([, v]) => Number.isFinite(v))
+    .sort((a, b) => a[0].localeCompare(b[0]));
+}
+
+async function fetchNyFed(): Promise<[string, number][]> {
+  const res = await httpGet("nyfed", "https://markets.newyorkfed.org/api/rates/unsecured/effr/last/250.json");
+  const j = (await res.json()) as { refRates: { effectiveDate: string; percentRate: number }[] };
+  return j.refRates.map((r) => [r.effectiveDate, r.percentRate] as [string, number]).sort((a, b) => a[0].localeCompare(b[0]));
+}
+
+async function fetchYahooYield(symbol: string): Promise<[string, number][]> {
+  const q = await fetchYahoo(symbol, "1y");
+  if (!q) throw new Error("fournisseur de cours désactivé");
+  return q.spark.map(([t, v]) => [new Date(t).toISOString().slice(0, 10), +v.toFixed(3)] as [string, number]);
 }
 
 async function fetchFred(id: string, from: string): Promise<[string, number][]> {
@@ -234,17 +271,30 @@ export async function syncMacro(): Promise<{ ok: number; errors: string[] }> {
   let ok = 0;
   const upSeries = d.prepare(
     `INSERT INTO macro_series (series_id, provider, title, units, frequency, category, source_url, transform, retrieved_at) VALUES (?,?,?,?,?,?,?,?,?)
-     ON CONFLICT(series_id) DO UPDATE SET retrieved_at=excluded.retrieved_at, title=excluded.title, units=excluded.units`,
+     ON CONFLICT(series_id) DO UPDATE SET retrieved_at=excluded.retrieved_at, title=excluded.title, units=excluded.units, provider=excluded.provider, source_url=excluded.source_url`,
   );
   const upObs = d.prepare("INSERT OR REPLACE INTO macro_observations (series_id, date, value) VALUES (?,?,?)");
   await Promise.all(MACRO.map(async (m) => {
     try {
       const from = since(m.transform === "yoy" ? 4 : m.category === "fx" ? 2 : 3);
-      let obs = m.provider === "fred" ? await fetchFred(m.key, from) : await fetchEcb(m.key, from);
+      let provider: string = m.provider;
+      let sourceUrl = m.sourceUrl;
+      let obs: [string, number][];
+      if (m.provider === "fred") {
+        try {
+          obs = await fetchFred(m.key, from);
+        } catch (e) {
+          const fb = FALLBACK[m.key];
+          if (!fb) throw e;
+          obs = await fb.fetch(from);
+          provider = fb.label;
+          sourceUrl = fb.url;
+        }
+      } else obs = await fetchEcb(m.key, from);
       if (m.transform === "yoy") obs = yoyFromIndex(obs);
       if (!obs.length) throw new Error("aucune observation");
       d.transaction(() => {
-        upSeries.run(m.id, m.provider, m.title, m.units, m.frequency, m.category, m.sourceUrl, m.transform ?? null, nowIso());
+        upSeries.run(m.id, provider, m.title, m.units, m.frequency, m.category, sourceUrl, m.transform ?? null, nowIso());
         for (const [date, v] of obs) upObs.run(m.id, date, v);
       })();
       ok++;
@@ -261,13 +311,16 @@ export function getQuotes(): Quote[] {
 
 export type MacroLatest = MacroDef & { value: number | null; date: string | null; prev: number | null; prevDate: string | null; retrievedAt: string | null; history: [string, number][] };
 
+
 export function getMacro(): MacroLatest[] {
   const d = db();
   return MACRO.map((m) => {
     const rows = d.prepare("SELECT date, value FROM macro_observations WHERE series_id = ? ORDER BY date DESC LIMIT 400").all(m.id) as { date: string; value: number }[];
-    const s = d.prepare("SELECT retrieved_at FROM macro_series WHERE series_id = ?").get(m.id) as { retrieved_at: string } | undefined;
+    const s = d.prepare("SELECT retrieved_at, provider, source_url FROM macro_series WHERE series_id = ?").get(m.id) as { retrieved_at: string; provider: string; source_url: string } | undefined;
     return {
       ...m,
+      provider: s?.provider ?? m.provider,
+      sourceUrl: s?.source_url ?? m.sourceUrl,
       value: rows[0]?.value ?? null,
       date: rows[0]?.date ?? null,
       prev: rows[1]?.value ?? null,
