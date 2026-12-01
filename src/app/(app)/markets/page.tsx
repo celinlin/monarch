@@ -10,7 +10,7 @@ export const metadata = { title: "Marchés" };
 
 export default async function Markets({ searchParams }: { searchParams: Promise<{ s?: string }> }) {
   await requireUser();
-  if (PUBLIC_DEMO) await ensureFreshData();
+  if (PUBLIC_DEMO) await ensureFreshData({ background: true });
   const { s } = await searchParams;
   const quotes = getQuotes();
   const macro = getMacro();

@@ -155,7 +155,14 @@ export function startScheduler() {
  * Serverless / public-demo mode has no long-lived scheduler: refresh on read
  * when data is missing or stale (quotes > 20 min, macro > 6 h).
  */
-export async function ensureFreshData() {
+export async function ensureFreshData(opts: { background?: boolean } = {}) {
+  const hasQuotes = (db().prepare("SELECT COUNT(*) n FROM market_quotes").get() as { n: number }).n > 0;
+  if (opts.background && hasQuotes) {
+    // render immediately with the stored data; refresh after the response is sent
+    const { after } = await import("next/server");
+    after(() => ensureFreshData());
+    return;
+  }
   const age = (job: JobId) => {
     const t = lastSuccess(job);
     return t ? Date.now() - Date.parse(t) : Infinity;

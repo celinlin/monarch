@@ -34,7 +34,7 @@ function QuoteCell({ q }: { q: Quote }) {
 
 export default async function Home() {
   const user = await requireUser();
-  if (PUBLIC_DEMO) await ensureFreshData();
+  if (PUBLIC_DEMO) await ensureFreshData({ background: true });
   const brief = buildBrief(user.id);
   const quotes = getQuotes();
   const macro = getMacro();
