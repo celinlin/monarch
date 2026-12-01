@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db, nowIso } from "./db";
+import { PUBLIC_DEMO } from "@/lib/demo";
 
 export const SESSION_COOKIE = "monarch_session";
 const SESSION_DAYS = 30;
@@ -47,7 +48,19 @@ export async function endSession() {
   c.delete(SESSION_COOKIE);
 }
 
+/** In public demo mode every visitor shares one read-only visitor identity. */
+function demoUser(): User {
+  const d = db();
+  let u = d.prepare("SELECT id, email, name, last_seen_at, prev_seen_at FROM users WHERE email = 'visiteur@demo.monarch'").get() as User | undefined;
+  if (!u) {
+    d.prepare("INSERT OR IGNORE INTO users (email, name, password_hash, created_at) VALUES ('visiteur@demo.monarch', 'Visiteur', 'disabled', ?)").run(nowIso());
+    u = d.prepare("SELECT id, email, name, last_seen_at, prev_seen_at FROM users WHERE email = 'visiteur@demo.monarch'").get() as User;
+  }
+  return u;
+}
+
 export async function currentUser(): Promise<User | null> {
+  if (PUBLIC_DEMO) return demoUser();
   const v = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!v) return null;
   const row = db()

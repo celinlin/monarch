@@ -24,6 +24,7 @@ export const NAV = [
 
 export type AssistantScope = { ticker?: string; companyName?: string; documentIds?: number[]; label?: string };
 type Ctx = {
+  demo: boolean;
   openPalette: () => void;
   askAssistant: (q?: string, scope?: AssistantScope) => void;
   setScope: (s: AssistantScope | null) => void;
@@ -42,7 +43,7 @@ export function AssistantScopeSetter({ scope }: { scope: AssistantScope }) {
   return null;
 }
 
-export function Shell({ user, unread, children }: { user: { name: string }; unread: number; children: React.ReactNode }) {
+export function Shell({ user, unread, demo = false, children }: { user: { name: string }; unread: number; demo?: boolean; children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
   const [palette, setPalette] = useState(false);
@@ -89,7 +90,7 @@ export function Shell({ user, unread, children }: { user: { name: string }; unre
     setOverrideScope(s ?? null);
     setAssistant((a) => ({ open: true, q, nonce: a.nonce + 1 }));
   }, []);
-  const ctx = useMemo<Ctx>(() => ({ openPalette: () => setPalette(true), askAssistant, setScope }), [askAssistant]);
+  const ctx = useMemo<Ctx>(() => ({ demo, openPalette: () => setPalette(true), askAssistant, setScope }), [askAssistant, demo]);
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
   const navList = (
@@ -129,7 +130,7 @@ export function Shell({ user, unread, children }: { user: { name: string }; unre
           </button>
           {navList}
           <div className="mt-auto px-2.5 flex items-center justify-between text-[13px] text-ink-3">
-            <span className="truncate">{user.name}</span>
+            <span className="truncate">{demo ? "Démo publique" : user.name}</span>
             <button onClick={toggleTheme} aria-label="Changer de thème" className="p-1.5 rounded-md hover:bg-surface-2 hover:text-ink">
               {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
             </button>
@@ -157,6 +158,11 @@ export function Shell({ user, unread, children }: { user: { name: string }; unre
               <kbd className="hidden md:inline text-[10.5px] font-mono opacity-60">⌘J</kbd>
             </button>
           </header>
+          {demo && (
+            <div className="px-4 lg:px-8 py-2 text-[12px] bg-accent-soft text-accent border-b border-line">
+              Démo publique en lecture seule — données réelles (SEC, BCE, FRED, cours différés). Documents, watchlist et journal sont réservés à l’instance personnelle. Outil d’analyse, pas un conseil en investissement.
+            </div>
+          )}
           <main className="flex-1 min-w-0 px-4 lg:px-8 pt-6 pb-28 lg:pb-12">{children}</main>
         </div>
       </div>

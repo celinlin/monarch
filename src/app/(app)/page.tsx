@@ -3,7 +3,8 @@ import { ArrowUpRight, Circle } from "lucide-react";
 import { requireUser } from "@/lib/server/auth";
 import { buildBrief } from "@/lib/server/brief";
 import { getMacro, getQuotes, type Quote } from "@/lib/server/providers/market";
-import { lastRuns } from "@/lib/server/jobs/runner";
+import { lastRuns, ensureFreshData } from "@/lib/server/jobs/runner";
+import { PUBLIC_DEMO } from "@/lib/demo";
 import { db } from "@/lib/server/db";
 import { PageHeader, Section, SourceTag, Empty, Badge } from "@/components/ui";
 import { Sparkline } from "@/components/charts";
@@ -33,6 +34,7 @@ function QuoteCell({ q }: { q: Quote }) {
 
 export default async function Home() {
   const user = await requireUser();
+  if (PUBLIC_DEMO) await ensureFreshData();
   const brief = buildBrief(user.id);
   const quotes = getQuotes();
   const macro = getMacro();
@@ -53,7 +55,7 @@ export default async function Home() {
     <div className="max-w-[1240px] mx-auto">
       <PageHeader
         eyebrow={today}
-        title={<>{greet}, {user.name}.</>}
+        title={PUBLIC_DEMO ? <>{greet}.</> : <>{greet}, {user.name}.</>}
         sub={
           <span>
             {user.prev_seen_at && Date.now() - Date.parse(user.prev_seen_at) > 30 * 60e3 ? <>Dernière visite {ago(user.prev_seen_at)}. </> : !user.prev_seen_at ? <>Première visite. </> : null}

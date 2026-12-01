@@ -17,6 +17,7 @@ type Filing = { accession: string; form: string; filing_date: string; report_dat
 type Doc = { id: number; filename: string; doc_type: string | null; fiscal_year: number | null; status: string; page_count: number | null; created_at: string };
 
 const TABS = ["Vue d’ensemble", "Santé financière", "Graphiques", "Valorisation", "Publications", "Documents", "Journal"] as const;
+const DEMO_HIDDEN = new Set(["Documents", "Journal"]);
 
 const STATEMENTS: { title: string; keys: string[] }[] = [
   { title: "Compte de résultat", keys: ["revenue", "revenue_growth", "cost_of_revenue", "gross_profit", "gross_margin", "rnd", "operating_income", "operating_margin", "ebitda", "ebitda_margin", "interest_expense", "pretax_income", "income_tax", "net_income", "net_margin", "net_income_growth", "eps_basic", "eps_diluted", "eps_growth", "shares_diluted"] },
@@ -70,7 +71,7 @@ export function CompanyWorkspace(props: {
   const [win, setWin] = useState<number>(5);
   const [prov, setProv] = useState<ProvRequest | null>(null);
   const [watched, setWatched] = useState(!!props.watch);
-  const { askAssistant } = useShell();
+  const { askAssistant, demo } = useShell();
   const meta = useMemo(() => Object.fromEntries(catalog.map((m) => [m.key, m])), [catalog]);
   const cur = c.reporting_currency;
 
@@ -145,9 +146,9 @@ export function CompanyWorkspace(props: {
           <div className="mt-1.5"><SourceTag provider="SEC EDGAR XBRL" retrievedAt={c.facts_retrieved_at} latency={props.coverage.lastFiled ? `dernier dépôt intégré le ${dateFr(props.coverage.lastFiled)}` : undefined} /></div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button onClick={toggleWatch} className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border text-[13px] transition-colors ${watched ? "border-accent text-accent bg-accent-soft" : "border-line bg-surface text-ink-2 hover:text-ink"}`}>
+          {!demo && <button onClick={toggleWatch} className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border text-[13px] transition-colors ${watched ? "border-accent text-accent bg-accent-soft" : "border-line bg-surface text-ink-2 hover:text-ink"}`}>
             {watched ? <Star size={14} className="fill-current" /> : <StarOff size={14} />} {watched ? "Suivie" : "Suivre"}
-          </button>
+          </button>}
           <button onClick={() => askAssistant(`Analyse la situation financière de ${c.name} sur les dix dernières années`, { ticker: c.ticker, companyName: c.name })} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-ink text-bg text-[13px] font-medium">
             <Sparkles size={14} /> Analyser
           </button>
@@ -157,7 +158,7 @@ export function CompanyWorkspace(props: {
       {/* Tabs */}
       <div className="sticky top-14 z-20 -mx-4 lg:-mx-8 px-4 lg:px-8 bg-bg/90 backdrop-blur border-b border-line mb-7">
         <div className="flex gap-1 overflow-x-auto scroll-thin" role="tablist">
-          {TABS.map((t) => (
+          {TABS.filter((t) => !demo || !DEMO_HIDDEN.has(t)).map((t) => (
             <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`shrink-0 h-11 px-3 text-[13.5px] border-b-2 -mb-px transition-colors ${tab === t ? "border-accent text-ink font-medium" : "border-transparent text-ink-2 hover:text-ink"}`}>
               {t}
               {t === "Documents" && props.documents.length > 0 && <span className="ml-1.5 text-[11px] text-ink-3">{props.documents.length}</span>}
@@ -217,6 +218,7 @@ export function CompanyWorkspace(props: {
                 <div className="mt-3 flex flex-wrap gap-2">
                   {(() => {
                     const annual = props.filings.find((f) => ["10-K", "20-F", "40-F"].includes(f.form));
+                    if (demo) return <a href={annual?.url} target="_blank" rel="noreferrer" className="text-[12.5px] text-accent hover:underline">{annual ? `Lire le ${annual.form} sur SEC EDGAR` : "Aucun rapport annuel SEC trouvé."}</a>;
                     return annual ? <ImportFilingButton ticker={c.ticker} accession={annual.accession} label={`Importer le ${annual.form} du ${dateFr(annual.filing_date)}`} /> : <span className="text-[12.5px] text-ink-3">Aucun rapport annuel SEC trouvé.</span>;
                   })()}
                   {props.documents.length > 0 && <button onClick={() => askAssistant(`Résume le business model, les segments et les principaux risques de ${c.name}`, { ticker: c.ticker, documentIds: props.documents.map((d) => d.id), label: `${c.ticker} · ${props.documents.length} document(s)` })} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-line text-[13px] hover:border-accent"><Sparkles size={14} className="text-accent" /> Interroger les documents</button>}
@@ -348,7 +350,7 @@ export function CompanyWorkspace(props: {
               <span className="text-ink-3 num">{f.filing_date}</span>
               <a href={f.url} target="_blank" rel="noreferrer" className="hover:text-accent truncate">{f.label} <span className="text-ink-3 text-[12px]">{f.description && f.description !== f.form ? `· ${f.description}` : ""}</span></a>
               <span className="text-ink-3 text-[12.5px]">{f.report_date ?? ""}</span>
-              <span>{["10-K", "10-Q", "20-F", "40-F", "8-K", "6-K"].includes(f.form) && f.primary_document && <ImportFilingButton ticker={c.ticker} accession={f.accession} label="Importer" small />}</span>
+              <span>{!demo && ["10-K", "10-Q", "20-F", "40-F", "8-K", "6-K"].includes(f.form) && f.primary_document && <ImportFilingButton ticker={c.ticker} accession={f.accession} label="Importer" small />}</span>
             </div>
           ))}
           <div className="px-4 py-2 text-[11.5px] text-ink-3">Source : SEC EDGAR, {props.filings.length} dépôts récents.</div>

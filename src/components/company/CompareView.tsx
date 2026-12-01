@@ -15,7 +15,7 @@ const DEFAULT = ["revenue", "revenue_growth", "operating_margin", "fcf_margin", 
 
 export function CompareView({ companies, catalog, errors }: { companies: CompareCompany[]; catalog: MetricMeta[]; errors: string[] }) {
   const router = useRouter();
-  const { askAssistant } = useShell();
+  const { askAssistant, demo } = useShell();
   const [metrics, setMetrics] = useState<string[]>(DEFAULT);
   const [years, setYears] = useState(5);
   const [saved, setSaved] = useState(false);
@@ -54,7 +54,7 @@ export function CompareView({ companies, catalog, errors }: { companies: Compare
         <CompanySearch onPick={(t) => !tickers.includes(t) && go([...tickers, t])} placeholder="Ajouter une société…" />
         <div className="flex gap-2">
           <button onClick={() => askAssistant(`Compare ${tickers.join(", ")} sur la croissance, la rentabilité et la valorisation`, { label: tickers.join(" · ") })} disabled={tickers.length < 2} className="inline-flex items-center gap-1.5 h-14 px-4 rounded-xl bg-ink text-bg text-[13.5px] disabled:opacity-40"><Sparkles size={15} /> Analyser</button>
-          <button onClick={save} disabled={!tickers.length || saved} className="inline-flex items-center gap-1.5 h-14 px-4 rounded-xl border border-line bg-surface text-[13.5px]"><NotebookPen size={15} />{saved ? "Enregistrée" : "Enregistrer"}</button>
+          {!demo && <button onClick={save} disabled={!tickers.length || saved} className="inline-flex items-center gap-1.5 h-14 px-4 rounded-xl border border-line bg-surface text-[13.5px]"><NotebookPen size={15} />{saved ? "Enregistrée" : "Enregistrer"}</button>}
         </div>
       </div>
       <div className="flex flex-wrap gap-2">

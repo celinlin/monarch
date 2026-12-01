@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { requireUser } from "@/lib/server/auth";
+import { PUBLIC_DEMO } from "@/lib/demo";
 import { db } from "@/lib/server/db";
 import { getCompany, seriesFor } from "@/lib/server/fundamentals/service";
 import { latest } from "@/lib/server/fundamentals/metrics";
@@ -12,6 +14,13 @@ export const metadata = { title: "Watchlist" };
 export default async function Watchlist() {
   const user = await requireUser();
   const d = db();
+  if (PUBLIC_DEMO)
+    return (
+      <div className="max-w-[760px] mx-auto">
+        <PageHeader eyebrow="Démo publique" title="Watchlist" sub="Cet espace est personnel : il est disponible dans votre propre instance MONARCH (connexion sécurisée, données isolées), pas dans la démo publique en lecture seule." />
+        <Link href="/companies" className="inline-flex h-9 px-3 rounded-lg bg-ink text-bg text-[13px] items-center">Explorer les entreprises</Link>
+      </div>
+    );
   const items = d.prepare("SELECT w.company_id, w.thesis_group, w.note, w.added_at FROM watchlist_items w WHERE w.user_id=? ORDER BY w.thesis_group, w.added_at").all(user.id) as { company_id: number; thesis_group: string; note: string | null; added_at: string }[];
   const rows: WatchRow[] = items.map((it) => {
     const c = getCompany(it.company_id)!;

@@ -1,4 +1,5 @@
 import { requireUser } from "@/lib/server/auth";
+import { PUBLIC_DEMO } from "@/lib/demo";
 import { PROVIDERS } from "@/lib/server/providers/registry";
 import { JOBS, lastRuns } from "@/lib/server/jobs/runner";
 import { db } from "@/lib/server/db";
@@ -64,13 +65,13 @@ export default async function Settings() {
         <p className="text-[12px] text-ink-3 mt-2">Le planificateur tourne dans le serveur MONARCH : les tâches s’exécutent même sans session ouverte tant que le serveur est démarré. Stockage local : {counts.companies} sociétés, {counts.facts.toLocaleString("fr-FR")} faits XBRL, {counts.docs} documents, {counts.chunks.toLocaleString("fr-FR")} passages indexés.</p>
       </Section>
 
-      <Section title="Compte et données personnelles">
+      {!PUBLIC_DEMO && <Section title="Compte et données personnelles">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="text-[14px]">{user.name} · <span className="text-ink-2">{user.email}</span></div>
           <form action={logoutAction}><button className="h-9 px-3 rounded-lg border border-line bg-surface text-[13px]">Se déconnecter</button></form>
         </div>
         <AccountActions />
-      </Section>
+      </Section>}
       <p className="text-[11.5px] text-ink-3">MONARCH est un outil d’aide à l’analyse. Il ne fournit pas de conseil en investissement personnalisé et ne garantit aucune performance.</p>
     </div>
   );

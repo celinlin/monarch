@@ -1,6 +1,7 @@
 import { requireUser } from "@/lib/server/auth";
 import { getMacro, getQuotes } from "@/lib/server/providers/market";
-import { lastRuns } from "@/lib/server/jobs/runner";
+import { lastRuns, ensureFreshData } from "@/lib/server/jobs/runner";
+import { PUBLIC_DEMO } from "@/lib/demo";
 import { PageHeader, Section, SourceTag, Empty } from "@/components/ui";
 import { SyncButton } from "@/components/SyncButton";
 import { MarketsView } from "@/components/markets/MarketsView";
@@ -9,6 +10,7 @@ export const metadata = { title: "Marchés" };
 
 export default async function Markets({ searchParams }: { searchParams: Promise<{ s?: string }> }) {
   await requireUser();
+  if (PUBLIC_DEMO) await ensureFreshData();
   const { s } = await searchParams;
   const quotes = getQuotes();
   const macro = getMacro();

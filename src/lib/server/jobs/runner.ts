@@ -150,3 +150,18 @@ export function startScheduler() {
   globalThis.__monarchScheduler = setInterval(() => void tick(), 60e3);
   setTimeout(() => void tick(), 3000);
 }
+
+/**
+ * Serverless / public-demo mode has no long-lived scheduler: refresh on read
+ * when data is missing or stale (quotes > 20 min, macro > 6 h).
+ */
+export async function ensureFreshData() {
+  const age = (job: JobId) => {
+    const t = lastSuccess(job);
+    return t ? Date.now() - Date.parse(t) : Infinity;
+  };
+  const tasks: Promise<unknown>[] = [];
+  if (age("market_quotes") > 20 * 60e3) tasks.push(runJob("market_quotes"));
+  if (age("macro") > 6 * 3600e3) tasks.push(runJob("macro"));
+  await Promise.all(tasks);
+}

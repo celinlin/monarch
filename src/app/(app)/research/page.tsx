@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/server/auth";
+import { PUBLIC_DEMO } from "@/lib/demo";
 import { db } from "@/lib/server/db";
 import { PageHeader, Section } from "@/components/ui";
 import { JournalPanel, type JournalEntry } from "@/components/journal/JournalPanel";
@@ -10,6 +11,13 @@ export const metadata = { title: "Journal de recherche" };
 export default async function Research() {
   const user = await requireUser();
   const d = db();
+  if (PUBLIC_DEMO)
+    return (
+      <div className="max-w-[760px] mx-auto">
+        <PageHeader eyebrow="Démo publique" title="Journal de recherche" sub="Cet espace est personnel : il est disponible dans votre propre instance MONARCH (connexion sécurisée, données isolées), pas dans la démo publique en lecture seule." />
+        <Link href="/companies" className="inline-flex h-9 px-3 rounded-lg bg-ink text-bg text-[13px] items-center">Explorer les entreprises</Link>
+      </div>
+    );
   const entries = d.prepare("SELECT j.*, c.ticker FROM journal_entries j LEFT JOIN companies c ON c.id = j.company_id WHERE j.user_id=? ORDER BY j.created_at DESC LIMIT 500").all(user.id) as JournalEntry[];
   const byCompany = d.prepare("SELECT c.ticker, c.name, COUNT(*) n, SUM(j.status='confirmed') ok, SUM(j.status='invalidated') ko, MAX(j.updated_at) last FROM journal_entries j JOIN companies c ON c.id=j.company_id WHERE j.user_id=? GROUP BY c.id ORDER BY last DESC").all(user.id) as { ticker: string; name: string; n: number; ok: number; ko: number; last: string }[];
   const answers = d.prepare("SELECT id, question, mode, created_at FROM ai_answers WHERE user_id=? ORDER BY created_at DESC LIMIT 15").all(user.id) as { id: number; question: string; mode: string; created_at: string }[];

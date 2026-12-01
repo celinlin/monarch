@@ -5,6 +5,7 @@ import { X, Sparkles, ArrowUp, BookOpen, GitCompare, Search, Calculator, ShieldA
 import type { Answer, AnswerBlock, AssistantMode, Role } from "@/lib/ai-types";
 import type { AssistantScope } from "./Shell";
 import { SeriesChart, Legend } from "./charts";
+import { useShell } from "./Shell";
 
 const ROLE: Record<Role, { label: string; cls: string }> = {
   fact: { label: "Fait", cls: "bg-info-soft text-info" },
@@ -189,6 +190,7 @@ function Block({ b, a }: { b: AnswerBlock; a: Answer }) {
 }
 
 function AnswerView({ a, onFollow }: { a: Answer; onFollow: (q: string) => void }) {
+  const { demo } = useShell();
   const [saved, setSaved] = useState(false);
   const save = async () => {
     const text = a.blocks.filter((b) => b.type === "text").map((b) => `[${ROLE[(b as { role: Role }).role].label}] ${(b as { text: string }).text}`).join("\n\n");
@@ -231,7 +233,7 @@ function AnswerView({ a, onFollow }: { a: Answer; onFollow: (q: string) => void 
       <div className="flex flex-wrap gap-2">
         {a.followUps.map((f) => <button key={f} onClick={() => onFollow(f)} className="text-left text-[12.5px] px-3 py-1.5 rounded-full border border-line hover:border-accent hover:text-accent transition-colors">{f}</button>)}
       </div>
-      <button onClick={save} disabled={saved} className="flex items-center gap-1.5 text-[12.5px] text-ink-2 hover:text-ink disabled:text-up"><NotebookPen size={14} />{saved ? "Enregistré dans le journal" : "Enregistrer dans le journal de recherche"}</button>
+      {!demo && <button onClick={save} disabled={saved} className="flex items-center gap-1.5 text-[12.5px] text-ink-2 hover:text-ink disabled:text-up"><NotebookPen size={14} />{saved ? "Enregistré dans le journal" : "Enregistrer dans le journal de recherche"}</button>}
     </article>
   );
 }

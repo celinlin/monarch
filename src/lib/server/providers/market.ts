@@ -118,7 +118,7 @@ export async function syncMarketQuotes(): Promise<{ ok: number; errors: string[]
   let ok = 0;
   if (!provider("yahoo").enabled()) return { ok, errors: ["Fournisseur de cours désactivé (MONARCH_DISABLE_YAHOO=1) — configurez un fournisseur sous licence."] };
   const ins = upsert();
-  for (const inst of INSTRUMENTS) {
+  const one = async (inst: Instrument) => {
     try {
       const q = await fetchYahoo(inst.symbol);
       if (!q || q.price == null) throw new Error("cours indisponible");
@@ -144,7 +144,9 @@ export async function syncMarketQuotes(): Promise<{ ok: number; errors: string[]
     } catch (e) {
       errors.push(`${inst.name} : ${(e as Error).message}`);
     }
-  }
+  };
+  // small concurrent batches (the HTTP layer still paces calls per host)
+  for (let i = 0; i < INSTRUMENTS.length; i += 6) await Promise.all(INSTRUMENTS.slice(i, i + 6).map(one));
   return { ok, errors };
 }
 
@@ -235,7 +237,7 @@ export async function syncMacro(): Promise<{ ok: number; errors: string[] }> {
      ON CONFLICT(series_id) DO UPDATE SET retrieved_at=excluded.retrieved_at, title=excluded.title, units=excluded.units`,
   );
   const upObs = d.prepare("INSERT OR REPLACE INTO macro_observations (series_id, date, value) VALUES (?,?,?)");
-  for (const m of MACRO) {
+  await Promise.all(MACRO.map(async (m) => {
     try {
       const from = since(m.transform === "yoy" ? 4 : m.category === "fx" ? 2 : 3);
       let obs = m.provider === "fred" ? await fetchFred(m.key, from) : await fetchEcb(m.key, from);
@@ -249,7 +251,7 @@ export async function syncMacro(): Promise<{ ok: number; errors: string[] }> {
     } catch (e) {
       errors.push(`${m.title} : ${(e as Error).message}`);
     }
-  }
+  }));
   return { ok, errors };
 }
 
