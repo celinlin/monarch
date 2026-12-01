@@ -1,0 +1,12 @@
+{
+  "name": "MONARCH",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "postCreateCommand": "npm ci && cp -n .env.example .env.local && npm run build",
+  "postAttachCommand": "npm start",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": { "label": "MONARCH", "onAutoForward": "openBrowser" }
+  },
+  "containerEnv": { "MONARCH_INSECURE_COOKIE": "1" },
+  "hostRequirements": { "cpus": 2, "memory": "4gb" }
+}

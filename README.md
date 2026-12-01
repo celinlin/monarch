@@ -4,7 +4,13 @@ Plateforme personnelle d'intelligence financière. Elle couvre le suivi des marc
 
 > Outil d'aide à l'analyse. Ne constitue pas un conseil en investissement personnalisé.
 
-## Démarrage
+## Lancer en un clic (GitHub Codespaces)
+
+[![Ouvrir dans GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/celinlin/monarch?quickstart=1)
+
+Installation et compilation automatiques (2–3 minutes la première fois), puis MONARCH s'ouvre dans le navigateur. Créez votre compte au premier accès.
+
+## Démarrage en local
 
 ```bash
 npm install
